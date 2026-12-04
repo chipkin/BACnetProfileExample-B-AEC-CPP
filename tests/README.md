@@ -6,7 +6,7 @@ outside it. They are written against the series' shared harness in
 everything specific to this device is here. Python 3 standard library only -
 nothing to `pip install`.
 
-They prove the B-AEC Profile Function. ANSI/ASHRAE 135-2024 Annex L.13.1: "A
+They prove what a B-AEC is for. ANSI/ASHRAE 135-2024 Annex L.13.1: "A
 B-AEC device performs control of elevators. It supports the modification and
 commanding of its elevator objects by another device." - and, from the same
 clause, "creation, deletion, and modification" of its objects by another
@@ -33,12 +33,12 @@ runs the suite on Linux after the smoke test.
 ## The setup
 
 ```
-Workstation (127.0.0.1, ephemeral UDP port)  - the Peer
+Workstation (127.0.0.1, ephemeral UDP port)  - the client
     |  BACnet/IP, unicast both ways
 BACnetExampleBAEC  UDP --port                - Device 389014
 ```
 
-The Peer is a Python BACnet client (`wiretest.Workstation`, with a visible
+The client is a Python BACnet client (`wiretest.Workstation`, with a visible
 retry - see below), never another example's binary. It plays the elevator
 management station or operator workstation of a real site. Nothing reaches
 into the example any other way. The one test-only switch is the environment
@@ -51,10 +51,10 @@ command-line option and changes nothing a BACnet client can reach.
 `aec_setup.py` holds this controller's numbers and the start-up. The service
 encoders and decoders (CreateObject, DeleteObject, AtomicReadFile/WriteFile,
 ReadRange with Event Log records, ReadPropertyMultiple, BACnetLandingCallStatus)
-are `wiretest.services` (0.7.0; they began here as `aec_services.py`).
+are `wiretest.services` (0.7.0).
 
 **`[RETRY]` lines.** `aec_setup.workstation()` - `wiretest.Workstation(retries=3,
-timeout=0.6)`, which began here as `RetryingWorkstation` - sends an unanswered confirmed
+timeout=0.6)` - sends an unanswered confirmed
 request again after 0.6 s with the same invoke id, up to 3 times, and prints a
 `[RETRY]` line each time. On Windows, while the machine was busy with parallel
 builds, about one request in a hundred went unanswered; the controller's console
@@ -103,7 +103,7 @@ to be configurable (Object_Name must be unique across the internetwork).
 
 Cl. 12.58.10: a write to `Landing_Call_Control` "is equivalent to a passenger
 pressing a call button at a landing". The car behind Lift 1 is the example's
-Simulation (README "What is Simulation"): one floor every 2 s, door open 3 s.
+simulation (README "What is simulated"): one floor every 2 s, door open 3 s.
 Car samples are one ReadPropertyMultiple of `Car_Position`,
 `Car_Moving_Direction` and `Car_Door_Status[1]`, so each is a snapshot.
 
@@ -113,10 +113,10 @@ Car samples are one ReadPropertyMultiple of `Car_Position`,
    order, `UP` in between, then `STOPPED` with the door `OPENED`; the call has
    left both lists; the door closes; `Landing_Call_Control` reads back the call.
 3. Landing call floor 2 DOWN -> seen at 6, 5, 4, 3, 2, `DOWN` in between.
-4. **Failure Mode**: landing calls for floor 11 and floor 0 (the installation
+4. **When it fails**: landing calls for floor 11 and floor 0 (the installation
    has floors 1-10) are refused with an Error, the car does not move, and
    `Landing_Calls` stays empty. `[KNOWN GAP]`: the Error is WRITE_ACCESS_DENIED,
-   not VALUE_OUT_OF_RANGE - the callback cannot name its error (TODO.md item 4).
+   not VALUE_OUT_OF_RANGE - the callback cannot name its error (TODO.md item 2).
 
 ## `object_test.py` - CreateObject / DeleteObject (DM-OCD-B)
 
@@ -126,21 +126,20 @@ Car samples are one ReadPropertyMultiple of `Car_Position`,
    0.0; written 42.5 and read back.
 3. CreateObject by type -> the controller picks an instance and lists it.
 4. DeleteObject Analog Value 100 -> SimpleACK; gone; UNKNOWN_OBJECT again.
-5. **Failure Modes** (cl. 15.3.1.3.1 / 15.4.1.3.1): CreateObject Analog Input 7
+5. **When it fails** (cl. 15.3.1.3.1 / 15.4.1.3.1): CreateObject Analog Input 7
    -> OBJECT / DYNAMIC_CREATION_NOT_SUPPORTED (or UNSUPPORTED_OBJECT_TYPE); a
    duplicate -> OBJECT_IDENTIFIER_ALREADY_EXISTS; the ninth Analog Value ->
    RESOURCES / NO_SPACE_FOR_OBJECT; DeleteObject Analog Output 1 ->
    OBJECT_DELETION_NOT_PERMITTED; DeleteObject of a missing Analog Value ->
    UNKNOWN_OBJECT. Each refusal leaves `Object_List` as it was.
 
-## `schedule_test.py` - the Schedule runs on the clock the Peer sets
+## `schedule_test.py` - the Schedule runs on the clock the client sets
 
 1. Control: before any sync, `Local_Date` is the host's date.
 2. TimeSynchronization Monday 2026-10-19 07:59:56 -> `Local_Date` / `Local_Time`
    follow; Analog Output 1 is `Schedule_Default` 20.0 at priority 8; then, with
    no further message, within 10 s the controller's clock passes 08:00 and the
-   output is 75.0 with `Priority_Array[8]` 75.0. Before 1.2.0 the device clock
-   stood still after a sync, so this check would never pass.
+   output is 75.0 with `Priority_Array[8]` 75.0.
 3. Priority 5 overrides the schedule (50.0 while `Priority_Array[8]` stays
    75.0); relinquishing it hands the output back.
 4. TimeSynchronization 2026-12-25 10:00 -> the Exception_Schedule entry: 5.0.
@@ -154,29 +153,39 @@ Car samples are one ReadPropertyMultiple of `Car_Position`,
    notification from Device 389014 for Lift 1 whose to-state matches the new
    Passenger_Alarm.
 4. ReadRange by position (1, 1) returns exactly one record.
-5. `[KNOWN GAP]`: each transition is logged twice (stack #3957).
+5. Each transition is logged once, not again when the device hears its own
+   broadcast back.
 6. `Enable` FALSE again: the next transition is not logged.
 
 ## `backup_restore_test.py` - backup and restore (DM-BR-B)
 
 The configuration is the set of created Analog Values and their values
-(main.cpp, "THE CONFIGURATION IMAGE"); cl. 19.1 is the procedure.
+(`main.cpp` section 11); cl. 19.1 is the procedure.
 
 1. Setup: Analog Value 100 = 42.5, 101 = 1.0.
-2. **Failure Mode**: START_BACKUP with a wrong password -> SECURITY /
+2. **When it fails**: START_BACKUP with a wrong password -> SECURITY /
    PASSWORD_FAILURE; `System_Status` stays OPERATIONAL.
 3. START_BACKUP -> `System_Status` BACKUP_IN_PROGRESS; `Configuration_Files`
    names File 1; AtomicReadFile returns the image (`B-AEC configuration 1`,
    `analog-value 100 42.5`, `analog-value 101 1`); END_BACKUP -> OPERATIONAL.
 4. The change: 100 <- 7.0, 101 deleted, 102 created.
 5. START_RESTORE; File 1's `File_Size` written to 0 -> SimpleACK, reads 0
-   (K.5.18); **Failure Mode**: a `File_Size` over 4096 -> PROPERTY /
+   (K.5.18); **When it fails**: a `File_Size` over 4096 -> PROPERTY /
    VALUE_OUT_OF_RANGE; AtomicWriteFile of the saved image, `File_Size` reads
    its length; control: 100 still 7.0 before END_RESTORE; END_RESTORE.
 6. 100 is 42.5 again, 101 is back with 1.0, 102 is gone; `Last_Restore_Time`
    moved.
-7. **Failure Mode**: a restore of a file that is not an image changes nothing,
-   and `Last_Restore_Time` does not move.
+7. **When it fails**: a restore of a file that is not an image changes nothing,
+   `Last_Restore_Time` does not move, and `System_Status` reads DOWNLOAD_REQUIRED
+   - that is how the client learns the restore failed, since END_RESTORE itself
+   is acknowledged.
+8. **When it fails**: an image that names Analog Value 100 twice is refused
+   whole in the same way, not half-applied and reported as a success.
+
+Not tested: a restore the stack accepted but then could not apply (the stack
+refusing to add or remove an Analog Value that `main.cpp`'s table says it can).
+It cannot be caused from the wire; `main.cpp` logs it with the object's number
+(section 11).
 
 ## `recipient_list_test.py` - the Recipient_List is writable
 
@@ -192,7 +201,7 @@ seeds the subnet broadcast with Process Identifier 1, so the list is writable.
    written entry: a ConfirmedEventNotification NORMAL -> OFFNORMAL for Lift 1,
    then the return to normal; the default broadcast is still sent (the
    example's TX log).
-4. **Failure Mode**: a Recipient_List write that is not a list of
+4. **When it fails**: a Recipient_List write that is not a list of
    BACnetDestination is refused, and the list is unchanged.
 5. Writing the default back is accepted and reads back unchanged.
 
@@ -210,15 +219,15 @@ Run 2026-10-16 at stack `6.x` @ `64b2cfac5`, example 1.2.0. 107 checks per run
 
 Each feature was removed from `main.cpp` on its own, the Windows STATIC build
 relinked (exe time checked), and the test that covers it was run. Every one
-failed; the failing lines are in the 1.2.0 commit message.
+failed.
 
 | # | Removed from `main.cpp` | Test | Result |
 |---|---|---|---|
-| M1 | `LiftCarTick()` never called (the car Simulation stops) | elevator | 10/18 - the car never leaves floor 3 |
+| M1 | `LiftCarTick()` never called (the car simulation stops) | elevator | 10/18 - the car never leaves floor 3 |
 | M2 | A landing call is acknowledged but not queued | elevator | 10/18 - `Landing_Calls` empty, the car never moves |
 | M3 | The floor range check | elevator | 14/18 - floors 11 and 0 SimpleACKed, the car moves |
 | M4 | TimeSynchronization does not set the clock | schedule | 3/9 - `Local_Date` stays the host's |
-| M5 | The clock freezes at the synchronised moment (the 1.1.0 behaviour) | schedule | 6/9 - 08:00 never comes, Chartreuse stays 20.0 |
+| M5 | The clock freezes at the synchronised moment  | schedule | 6/9 - 08:00 never comes, Chartreuse stays 20.0 |
 | M6 | CreateObject callback refuses everything | object | 11/21 - RESOURCES / NO_SPACE_FOR_OBJECT for every create |
 | M7 | DeleteObject does not release the slot | object | 20/21 - the limit is reached one object early |
 | M8 | A backup writes no configuration image | backup_restore | 15/23 - File 1 empty, nothing restored |
@@ -228,10 +237,9 @@ failed; the failing lines are in the 1.2.0 commit message.
 | M12 | ReadRange not enabled | event_log | 8/12 - ReadRange Rejected |
 | M13 | Lift 1's alarm algorithm not armed | event_log | 10/12 - no notification is logged |
 | M14 | Recipient_List not made writable | recipient_list | 4/10 - the writes are refused (PROPERTY / WRITE_ACCESS_DENIED), no alarm reaches the workstation |
+| M15 | The image's duplicate-object check | backup_restore | 29/32 - the image naming 100 twice is applied (100 reads 6.0, 101 is deleted), `System_Status` OPERATIONAL, `Last_Restore_Time` moves |
 
-M10 needed two test fixes before it failed: the first form (header check
-removed) is still refused by the per-line check, so it removed nothing; and
-the bad-image check originally restored the same value the stale image held,
-and read `Last_Restore_Time` within the same second (it has one-second
-resolution) - the test now changes Analog Value 100 to 9.0 first and waits a
-second.
+For M10, remove the per-line check as well as the header check (the per-line
+check alone also refuses a file that is not an image). The bad-image check
+changes Analog Value 100 to 9.0 first and waits a second, because
+`Last_Restore_Time` has one-second resolution.

@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: CC0-1.0
 # Public-domain example code (CC0) - see ../LICENSE.
-"""What B-AEC's Profile Function Wire Tests share: this controller's numbers, and starting it.
+"""What the B-AEC Wire Tests share: this controller's numbers, and starting it.
 
 The setup, all on one host:
 
-    Workstation (127.0.0.1, ephemeral UDP port) - the Peer: a Python operator workstation
+    Workstation (127.0.0.1, ephemeral UDP port) - the client: a Python operator workstation
         |  BACnet/IP, unicast both ways
     BACnetExampleBAEC   UDP --port   Device 389014
 
-The Peer plays the building's operator workstation or elevator management station: it
+The client plays the building's operator workstation or elevator management station: it
 places landing calls (L.13.1: "commanding of its elevator objects by another device"),
 creates and deletes objects, synchronises the controller's clock, turns the Event Log on
 and reads it back with ReadRange, and backs the controller's configuration up and

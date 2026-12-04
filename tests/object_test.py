@@ -16,7 +16,7 @@ itself (g_createdAnalogValues), up to 8 of them.
   3. CreateObject by type (no instance) -> the controller picks an instance and lists it.
   4. DeleteObject Analog Value 100 -> SimpleACK; gone from Object_List; a read is
      UNKNOWN_OBJECT again.
-  5. FAILURE MODES (cl. 15.3.1.3.1 / 15.4.1.3.1):
+  5. When it fails (cl. 15.3.1.3.1 / 15.4.1.3.1):
        CreateObject Analog Input 7 (a type this device does not create) -> an OBJECT Error;
        CreateObject of an Analog Value that exists -> OBJECT / OBJECT_IDENTIFIER_ALREADY_EXISTS;
        a ninth Analog Value -> RESOURCES / NO_SPACE_FOR_OBJECT;
@@ -84,16 +84,16 @@ def run(workstation, args):
     record("Reading Analog Value 100 gives UNKNOWN_OBJECT again",
            answer.error == (wiretest.ERROR_CLASS_OBJECT, wiretest.ERROR_CODE_UNKNOWN_OBJECT), answer.describe())
 
-    # 5. Failure Modes.
+    # 5. When it fails.
     answer = create(workstation, args, 7, wiretest.OBJECT_TYPE_ANALOG_INPUT)
-    record("FAILURE MODE: CreateObject Analog Input 7 (not a creatable type) -> an OBJECT Error",
+    record("When it fails: CreateObject Analog Input 7 (not a creatable type) -> an OBJECT Error",
            answer.error is not None and answer.error[0] == wiretest.ERROR_CLASS_OBJECT and
            answer.error[1] in (wiretest.ERROR_CODE_DYNAMIC_CREATION_NOT_SUPPORTED,
                                wiretest.ERROR_CODE_UNSUPPORTED_OBJECT_TYPE), answer.describe())
     objects = setup.object_list(workstation, args)
     record("... and no Analog Input 7 appears", objects is not None and (wiretest.OBJECT_TYPE_ANALOG_INPUT, 7) not in objects)
     answer = create(workstation, args, picked[1] if picked else 101)
-    record("FAILURE MODE: CreateObject of an Analog Value that exists -> OBJECT / OBJECT_IDENTIFIER_ALREADY_EXISTS",
+    record("When it fails: CreateObject of an Analog Value that exists -> OBJECT / OBJECT_IDENTIFIER_ALREADY_EXISTS",
            answer.error == (wiretest.ERROR_CLASS_OBJECT, wiretest.ERROR_CODE_OBJECT_IDENTIFIER_ALREADY_EXISTS),
            answer.describe())
     created = 1 if picked else 0
@@ -102,18 +102,18 @@ def run(workstation, args):
         filled = create(workstation, args, instance).ok and filled
     record(f"Creating Analog Values up to the limit of {setup.MAX_CREATED_ANALOG_VALUES} succeeds", filled)
     answer = create(workstation, args, 300)
-    record(f"FAILURE MODE: Analog Value number {setup.MAX_CREATED_ANALOG_VALUES + 1} -> RESOURCES / NO_SPACE_FOR_OBJECT",
+    record(f"When it fails: Analog Value number {setup.MAX_CREATED_ANALOG_VALUES + 1} -> RESOURCES / NO_SPACE_FOR_OBJECT",
            answer.error == (wiretest.ERROR_CLASS_RESOURCES, wiretest.ERROR_CODE_NO_SPACE_FOR_OBJECT), answer.describe())
     objects = setup.object_list(workstation, args)
     record("... and no Analog Value 300 appears", objects is not None and (ANALOG_VALUE, 300) not in objects)
     answer = delete(workstation, args, *setup.CHARTREUSE)
-    record("FAILURE MODE: DeleteObject Analog Output 1 -> OBJECT / OBJECT_DELETION_NOT_PERMITTED",
+    record("When it fails: DeleteObject Analog Output 1 -> OBJECT / OBJECT_DELETION_NOT_PERMITTED",
            answer.error == (wiretest.ERROR_CLASS_OBJECT, wiretest.ERROR_CODE_OBJECT_DELETION_NOT_PERMITTED),
            answer.describe())
     objects = setup.object_list(workstation, args)
     record("... and Analog Output 1 is still there", objects is not None and setup.CHARTREUSE in objects)
     answer = delete(workstation, args, ANALOG_VALUE, 100)
-    record("FAILURE MODE: DeleteObject of an Analog Value that does not exist -> OBJECT / UNKNOWN_OBJECT",
+    record("When it fails: DeleteObject of an Analog Value that does not exist -> OBJECT / UNKNOWN_OBJECT",
            answer.error == (wiretest.ERROR_CLASS_OBJECT, wiretest.ERROR_CODE_UNKNOWN_OBJECT), answer.describe())
 
 

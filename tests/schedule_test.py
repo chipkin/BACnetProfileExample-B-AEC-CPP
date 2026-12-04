@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: CC0-1.0
 # Public-domain example code (CC0) - see ../LICENSE.
-"""B-AEC Wire Test - the Peer sets the controller's clock, and the Schedule drives the output on it.
+"""B-AEC Wire Test - the client sets the controller's clock, and the Schedule drives the output on it.
 
     python3 tests/schedule_test.py [--exe build/BACnetExampleBAEC] [--port 47834]
 
@@ -9,7 +9,7 @@
 (SCHED-I-B) and "Ability to synchronize its internal clock upon request" (DM-TS-B).
 Schedule 1 "Saffron" writes Analog Output 1 "Chartreuse" at priority 8: 75.0 from Monday
 08:00, Schedule_Default 20.0 otherwise, 5.0 all day 2026-12-25 (an Exception_Schedule
-entry). The Peer moves the controller's clock with TimeSynchronization (cl. 16.7) and
+entry). The client moves the controller's clock with TimeSynchronization (cl. 16.7) and
 then lets it RUN: the 08:00 transition must happen on the controller's own clock, a few
 seconds after the sync, not because of the sync.
 

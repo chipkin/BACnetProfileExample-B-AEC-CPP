@@ -6,18 +6,18 @@
     python3 tests/elevator_test.py [--exe build/BACnetExampleBAEC] [--port 47834]
 
 135-2024 L.13.1: "A B-AEC device performs control of elevators. It supports the
-modification and commanding of its elevator objects by another device." The Peer writes
+modification and commanding of its elevator objects by another device." The client writes
 Elevator Group 1 "Maroon"'s Landing_Call_Control - cl. 12.58.10: "A write to this
 property is equivalent to a passenger pressing a call button at a landing" - and watches
-Lift 1 "Mauve". The car behind Mauve is the example's Simulation (main.cpp, "SIMULATION:
-the elevator car"): one floor every 2 s, door open 3 s at each stop.
+Lift 1 "Mauve". The car behind Mauve is the example's simulation (main.cpp section
+2): one floor every 2 s, door open 3 s at each stop.
 
   1. Control: idle at floor 3, STOPPED, door CLOSED, no landing calls.
   2. Landing call floor 6 UP -> SimpleACK; Landing_Calls and Assigned_Landing_Calls list
      it; the car moves UP through floors 4 and 5 (Car_Position never skips or goes back),
      stops at 6 with the door OPENED, the call leaves both lists, the door CLOSES.
   3. Landing call floor 2 DOWN -> the car moves DOWN to 2.
-  4. FAILURE MODE: a landing call for floor 11 (this installation has floors 1..10), and
+  4. When it fails: a landing call for floor 11 (this installation has floors 1..10), and
      one for floor 0 -> an Error, and the car does not move; Landing_Calls stays empty.
 """
 import sys
@@ -132,11 +132,11 @@ def run(workstation, args):
            f"directions at floors 3-5 {sorted(set(moving_down))}")
     wiretest.wait_until(lambda: car_state(workstation, args)[2] == setup.DOOR_CLOSED, setup.LIFT_DOOR_DWELL_SECONDS + 1.5)
 
-    # 4. FAILURE MODE: floors this installation does not have.
+    # 4. When it fails: floors this installation does not have.
     before = car_state(workstation, args)
     for floor in (setup.LIFT_HIGHEST_FLOOR + 1, 0):
         answer = call(workstation, args, floor, setup.DIRECTION_UP)
-        record(f"FAILURE MODE: a landing call for floor {floor} is refused with an Error",
+        record(f"When it fails: a landing call for floor {floor} is refused with an Error",
                answer.answered and answer.error is not None, answer.describe())
         known_gap(f"The refusal of floor {floor} is PROPERTY / VALUE_OUT_OF_RANGE (cl. 15.9.1.3.1)",
                   answer.error == (wiretest.ERROR_CLASS_PROPERTY, wiretest.ERROR_CODE_VALUE_OUT_OF_RANGE),

@@ -9,7 +9,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
+- Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02). Stack 6.1.2's
+  fixes to the AtomicWriteFile acknowledgement (it reports the requested
+  position, stack #4740) and to `Database_Revision` during a restore (stack
+  #4730) touch backup and restore; `tests/backup_restore_test.py` passes at
+  6.1.2.
+- **README in the series order:** "What is the B-AEC profile?", the device, the
+  scenario (with what is simulated, alarms and scheduling, and object creation,
+  backup and restore under it), what the example supports, and the rest. The
+  intro no longer describes the repository's place in the series, and the
+  pointer to a status note that did not exist now points to `TODO.md` (#9).
+- **Links to the stack documentation on bacnetstack.com:** the B-AEC and B-EC
+  profile pages, every BIBB in the table, building the examples and presets
+  (with what `STACK_OPTION_PROFILE_B_AEC` leaves out), troubleshooting and debug
+  logging, the new-device checklist, object types, serving property values, the
+  property callbacks, the Network Port, the `BACnetStack_Tick()` lifecycle,
+  DeviceCommunicationControl, ReinitializeDevice, COV and alarms, acting as a
+  client, the device clock, and DM-OCD-B, DM-BR-B, AE-EL-I-B and SCHED-I-B. The
+  README's "What is BACnet?" now points to the BACnet primer.
+- **The profile example table** links each profile to its bacnetstack.com page,
+  and names the stack issues blocked examples wait on without linking them.
+- **`main.cpp`:** the file header says what the example does instead of which
+  repositories each part came from. Sections are numbered 1 to 13 by what they
+  do (the old 1, 2, 2b-2g, 3 and unnumbered blocks); the elevator car
+  simulation is its own section, and the configuration image a backup saves and
+  a restore applies is its own section (11). The property callback section
+  explains the `errorCode` argument itself, and the DeviceCommunicationControl
+  section says what an unset `errorCode` sends, instead of pointing to other
+  repositories (#9).
+- **Plain words, no internal material:** feature tags (F-OUTPUTS, F-OCD, ...),
+  "NEW vs B-EM/B-EC", "canonical" and "copied verbatim" notes, history notes,
+  internal stack file names, private stack issue links, references to files
+  the reader does not have, and undefined terms ("Peer", "Failure Mode",
+  "Profile Function", "BACnet Surface", "Simulation") are gone from the code,
+  README, TUTORIAL, PICS, `docs/objects.json`, TODO and the Wire Tests. Where the
+  code came from is in AGENTS.md. `docs/plan.md` (a stub) is removed (#9).
+- **TODO.md lists only open items** (#9). Moved here from it: the Event Log
+  `Total_Record_Count` entry was withdrawn (the property is present; the probe
+  had read another property); the device's own broadcast notification being
+  logged twice (stack #3957) was fixed in the stack at `69b6249f`; the Event Log
+  date/time log flood (stack #2045), File_Size answering read-access-denied and
+  AtomicReadFile aborting during a backup (stack #2151, #2152) were fixed in the
+  stack before 1.2.0; and since stack #963 was fixed the stack can hold a
+  Calendar with a `Date_List` (moving Calendar 1 to it is still open work).
+
+### Fixed
+
+- **A restore that could not be applied in full was reported as a success**
+  (#9). A restored image is now checked completely before the restore is
+  accepted - including an image that names the same Analog Value twice, which
+  used to delete objects and then apply one of the two values - and an image
+  the device cannot apply is refused whole: nothing changes, `Last_Restore_Time`
+  does not move, and `System_Status` reads DOWNLOAD_REQUIRED. The README's
+  backup and restore step says to check `System_Status` after END_RESTORE, which
+  is acknowledged either way. New Wire Test checks cover both refusals.
+- **`BACnetStack_RemoveObject`'s result was ignored when a restore removed an
+  Analog Value** (#9): the example printed "removed" and freed the slot even if
+  the object stayed on the device, and could later reuse the slot for another
+  instance. Every stack call in the restore is now checked (`RemoveObject` is
+  confirmed with `BACnetStack_ObjectExists`, since it also returns true when
+  nothing was removed); a failure is logged naming the object, the slot is kept,
+  and the console says the restore is incomplete.
+- **The Network Port's `APDU_Length` branch is removed**: the stack answers it
+  for a BACnet/IP port. Comments and the TUTORIAL no longer say a forgotten
+  `Object_Name` reads as "undefined"; it reads as "Object <type>,<instance>".
+- The `d` key's Who-Is now checks `BACnetStack_SendWhoIs`'s result.
 
 ## [1.4.0] - 2026-11-02
 

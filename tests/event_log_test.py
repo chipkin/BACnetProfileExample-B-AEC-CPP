@@ -7,20 +7,20 @@
 
 135-2024 L.13.1: "Logging of event notifications of the local device in an Event Log
 object" (AE-EL-I-B). Lift 1 "Mauve" alarms on its Passenger_Alarm (an intrinsic
-CHANGE_OF_STATE algorithm, Notification Class 1); the alarm is Simulation, flipping on a
+CHANGE_OF_STATE algorithm, Notification Class 1); the alarm is simulated, flipping on a
 timer that the test-only BAEC_TEST_PASSENGER_ALARM_SECONDS=2 shortens to 2 s. Event Log 1
 "Beige"'s Log_Buffer can only be read with ReadRange (cl. 12.27.13).
 
   1. Beige's Enable at start-up - TRUE is what L.13.1 asks for; the stack starts it FALSE
-     and has no customer setter (stack #3301): a [KNOWN GAP].
+     and has no setter on its API (stack #3301): a [KNOWN GAP].
   2. Control: with Enable FALSE, a Passenger_Alarm transition logs nothing (Record_Count 0).
-  3. The Peer writes Enable TRUE -> SimpleACK. The next transition is logged: Record_Count
+  3. The client writes Enable TRUE -> SimpleACK. The next transition is logged: Record_Count
      grows, and ReadRange of Log_Buffer returns Record_Count records, among them an event
      notification from Device 389014 for Lift 1 whose to-state matches Passenger_Alarm.
   4. ReadRange by position (index 1, count 1) returns exactly one record.
   5. Each transition is logged once, not again when the device hears its own broadcast
-     back (stack #3957, fixed at the 6.x 69b6249f pin).
-  6. The Peer writes Enable FALSE: the next transition is not logged.
+     back.
+  6. The client writes Enable FALSE: the next transition is not logged.
 """
 import sys
 import time
@@ -64,7 +64,7 @@ def lift_notifications(records):
 def run(workstation, args):
     enable = setup.read(workstation, args, setup.BEIGE, setup.PROPERTY_ENABLE)
     known_gap("Event Log 1 is enabled at start-up, logging without an operator's write first",
-              enable is True, f"stack #3301: Enable starts FALSE and the customer API cannot set it (read {enable})")
+              enable is True, f"stack #3301: Enable starts FALSE and the stack's API cannot set it (read {enable})")
 
     # 2. Control: disabled logs nothing.
     if enable is not True:

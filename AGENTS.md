@@ -165,6 +165,16 @@ over the wire (no interactive key commands either - use a BACnet client).
   `CompleteRestore`. The ReinitializeDevice callback must ACCEPT the
   backup/restore states (2..6): the stack drives the session only after it
   returns true. Until 1.1.0 it refused them and no backup could start.
+  B-AEC adds a configuration image (`main.cpp` section 11) on top of B-ACC's
+  pattern. **`CompleteRestore` is the only place a restore can fail where the
+  client sees it** (false -> `System_Status` DOWNLOAD_REQUIRED, no
+  `Last_Restore_Time`): check there everything `ApplyRestoredConfiguration`
+  relies on. The apply runs in the main loop after `BACnetStack_Tick()` (a
+  callback must not add or remove objects), after the stack has already
+  finished the restore; it checks every stack call (`BACnetStack_RemoveObject`
+  also returns true when nothing was removed, so confirm with
+  `BACnetStack_ObjectExists`) and keeps `g_createdAnalogValues` equal to what the
+  device holds.
 - **Never edit `common/` in this repo alone** - it is a vendored copy shared by
   every example in the series, with its own version (`COMMON_VERSION`) and
   changelog (`common/CHANGELOG.md`). To change it: edit, bump the version, add
@@ -213,9 +223,22 @@ after any change. Beyond them, verification is behavioural:
     (`python tools/gen-objects-properties.py BACnetProfileExample-B-AEC-CPP` from
     the series root) and confirm no row comes out flagged with ⚠.
 
-Verification is manual (no in-repo test suite ships). During development
-`bacpypes3` was used against a running instance on a clear `--port` (mind the
-SO_REUSEADDR gotcha - kill stale instances first).
+A hand check with `bacpypes3` against a running instance needs a clear
+`--port` (mind the SO_REUSEADDR gotcha - kill stale instances first).
+
+## Where the code came from
+
+Copy-source bookkeeping, kept here rather than in the customer-facing files
+(`main.cpp`, README, TUTORIAL, PICS): `main.cpp` was seeded from B-EC-CPP (itself
+B-EM-CPP plus commands). The commandable outputs (the `Commandable` struct and
+the Set callbacks) are B-SA-CPP's pattern; the elevator objects and their list
+callbacks are B-EM-CPP's, with the landing-call write added; the device clock
+and TimeSynchronization are B-AAC-CPP's (as B-LD-CPP uses it); ReinitializeDevice
+with the deferred restart is the B-AAC/B-ASC/B-LSC pattern; the Event Log is
+B-ALSC-CPP's; the Schedule is B-AAC-CPP's, via B-ALSC-CPP; File 1 and the
+backup/restore callbacks are B-ACC-CPP's. DM-OCD-B (CreateObject/DeleteObject)
+started here, and later repositories that create objects copy this pattern.
+The `d` and `s` keys were first claimed by B-LS-CPP and B-AAC-CPP.
 
 ## Releasing
 
