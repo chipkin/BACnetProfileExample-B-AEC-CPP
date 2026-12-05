@@ -26,7 +26,7 @@ Value object at runtime** (CreateObject / DeleteObject).
 
 > **Versions:** this document describes **example v1.4.0**, built and verified
 > against **CAS BACnet Stack 6.0.23** (`6.x` @ `1e7dffe2b`), at
-> **Protocol_Revision 30**, with the vendored `common/` helper at **v3.6.1**.
+> **Protocol_Revision 30**, with the vendored `common/` helper at **v3.7.0**.
 > Running the example prints all three - if what it prints disagrees with this
 > line, trust the program and check `CHANGELOG.md`.
 
@@ -346,7 +346,7 @@ Expected output:
 ```
 BACnet B-AEC (Advanced Elevator Controller) Example - C++ v1.4.0
 CAS BACnet Stack version: 6.0.23.0
-Common helper (common/) version: 3.6.1
+Common helper (common/) version: 3.7.0
 FYI: Listening for BACnet/IP on UDP port 47808 (Network Port 1).
 TX 21 bytes to 192.168.3.255:47808 (broadcast) (Network Port 1)
 FYI: Device 389014 ("Chipkin Example B-AEC") ready. Vendor ID 389. Accepts WriteProperty to Chartreuse/Fuchsia/Indigo and Landing_Call_Control on Maroon. Press 'd' to broadcast a demo Who-Is (DM-DDB-A), or 'h' for help.
@@ -454,6 +454,7 @@ outside, as a real controller would. Python 3 standard library only.
 | `event_log_test.py` | The Event Log over ReadRange. |
 | `backup_restore_test.py` | Backup and restore; a wrong password; a file that is not an image, and an image that names one object twice, are refused whole (`System_Status` DOWNLOAD_REQUIRED). |
 | `recipient_list_test.py` | The writable Notification Class `Recipient_List`: an alarm reaches the client it names. |
+| `dcc_test.py` | DeviceCommunicationControl with `--dcc-password`: a wrong or missing password is refused (PASSWORD_FAILURE), `disable-initiation` and `enable` with the right one are accepted, and without `--dcc-password` none is required. |
 
 Run them all:
 

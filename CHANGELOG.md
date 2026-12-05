@@ -7,7 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`tests/dcc_test.py`**: a Wire Test of DeviceCommunicationControl with
+  `--dcc-password` - a wrong or missing password is refused (SECURITY /
+  PASSWORD_FAILURE), the deprecated DISABLE is refused, `disable-initiation` and
+  `enable` with the right password are accepted while the device keeps
+  answering, and without `--dcc-password` no password is required. The test
+  runner runs it.
+
 ### Changed
+
+- **Vendored `common/` updated to 3.7.0.** DeviceCommunicationControl and
+  ReinitializeDevice check the password with `CASExampleHelper::PasswordMatches`;
+  the local `PasswordAccepted()` is removed. `--help` lists
+  `--no-simulated-alarms` through `CASExampleHelper::SetExampleOptionsHelp`
+  (`PrintExampleOptions()`), instead of scanning the arguments for `--help` a
+  second time. README names helper 3.7.0; AGENTS.md's Run line lists
+  `--dcc-password`, `--no-simulated-alarms` and `--xml`, and describes the device
+  clock as the clock offset it is.
+- **`tests/discovery_test.py`** describes the Network Port checks instead of
+  citing tracker issue numbers.
 
 - Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02). Stack 6.1.2's
   fixes to the AtomicWriteFile acknowledgement (it reports the requested

@@ -46,7 +46,7 @@ variable `BAEC_TEST_PASSENGER_ALARM_SECONDS`, which `event_log_test.py` and
 `recipient_list_test.py` set to
 2 so the simulated Passenger_Alarm flips every 2 s instead of 30 s; it is not a
 command-line option and changes nothing a BACnet client can reach.
-`backup_restore_test.py` starts the controller with `--dcc-password`.
+`backup_restore_test.py` and `dcc_test.py` start the controller with `--dcc-password`.
 
 `aec_setup.py` holds this controller's numbers and the start-up. The service
 encoders and decoders (CreateObject, DeleteObject, AtomicReadFile/WriteFile,
@@ -204,6 +204,19 @@ seeds the subnet broadcast with Process Identifier 1, so the list is writable.
 4. **When it fails**: a Recipient_List write that is not a list of
    BACnetDestination is refused, and the list is unchanged.
 5. Writing the default back is accepted and reads back unchanged.
+
+## `dcc_test.py` - DeviceCommunicationControl with a password (DM-DCC-B)
+
+The controller starts with `--dcc-password`; cl. 16.1.1.3.1 and 16.1.2.
+
+1. **When it fails**: DISABLE_INITIATION with a wrong password, and with none
+   -> SECURITY / PASSWORD_FAILURE; the deprecated DISABLE with the right
+   password -> SERVICES / SERVICE_REQUEST_DENIED (Protocol_Revision 30). The
+   controller still answers.
+2. DISABLE_INITIATION with the right password -> SimpleACK; a ReadProperty and
+   a Who-Is are still answered (it stops initiating, not answering).
+3. ENABLE with the right password -> SimpleACK.
+4. Started without `--dcc-password`: a request with no password is accepted.
 
 ## Results
 

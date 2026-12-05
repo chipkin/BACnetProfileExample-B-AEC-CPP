@@ -63,8 +63,8 @@ commands above.
 ## Run
 
 ```bash
-./build/BACnetExampleBAEC [--port 47808] [--deviceID 389014] [--deviceName "Chipkin Example B-AEC"]   # Linux/macOS
-.\build\Release\BACnetExampleBAEC.exe [--port 47808] [--deviceID 389014] [--deviceName "Chipkin Example B-AEC"]   # Windows
+./build/BACnetExampleBAEC [--port 47808] [--deviceID 389014] [--deviceName "Chipkin Example B-AEC"] [--dcc-password <string>] [--no-simulated-alarms] [--xml]   # Linux/macOS
+.\build\Release\BACnetExampleBAEC.exe [--port 47808] [--deviceID 389014] [--deviceName "Chipkin Example B-AEC"] [--dcc-password <string>] [--no-simulated-alarms] [--xml]   # Windows
 ```
 
 Interactive keys while running: `h` help, `q` quit, up/down nudge Analog Input
@@ -93,12 +93,13 @@ over the wire (no interactive key commands either - use a BACnet client).
   `propertyIdentifier` (`Landing_Call_Control` vs `Landing_Calls`) - B-EM's
   read-only version ignored that parameter because it only ever answered
   `Landing_Calls`.
-- F-TIMESYNC is the canonical pattern from `BACnetProfileExample-B-LD-CPP`,
-  copied verbatim - `SyncedDateTime`, `InitSyncedDateTimeFromHost`,
-  `SetSystemTime`, `GetPropertyDate`/`GetPropertyTime`. Only
+- F-TIMESYNC is B-AAC-CPP's clock offset, the series' one DM-TS-B pattern -
+  the device keeps `g_clockOffsetSeconds` from the host clock; `SetSystemTime`
+  (TimeSynchronization) changes the offset; `GetPropertyDate`/`GetPropertyTime`
+  serve host clock + offset. Only
   `SERVICE_TIME_SYNCHRONIZATION` is enabled, not the UTC variant - this
   profile allows either (DM-TS-B or DM-UTC-B); B-LD makes the same choice.
-- F-REINIT is the pattern shared by B-AAC/B-ASC/B-LSC - `PasswordAccepted`,
+- F-REINIT is the pattern shared by B-AAC/B-ASC/B-LSC - `CASExampleHelper::PasswordMatches`,
   `ReinitializeDevice`, and the main-loop's deferred-restart block using
   `CASExampleHelper::RequestRestart`/`RestartDue`. **Never act on a restart
   inside the `ReinitializeDevice` callback itself** - the SimpleAck has not
@@ -126,9 +127,10 @@ over the wire (no interactive key commands either - use a BACnet client).
 - F-COVM: unchanged from B-EM - `BACnetStack_SetPropertySubscribable` on two
   properties of Analog Input 1, plus `BACnetStack_SetCOVMultipleSettings`.
 - Intrinsic alarming: unchanged from B-EM - see B-EM's AGENTS.md.
-- DeviceCommunicationControl (DM-DCC-B): unchanged from B-EM. Shares
-  `PasswordAccepted` with `ReinitializeDevice` in this repository (B-EM had
-  its own inline password check since it had no `ReinitializeDevice`).
+- DeviceCommunicationControl (DM-DCC-B): unchanged from B-EM. It and
+  `ReinitializeDevice` check the `--dcc-password` with
+  `CASExampleHelper::PasswordMatches` (common/ 3.7.0); `tests/dcc_test.py`
+  covers it end to end.
 - Match the surrounding code style: `const`-correct parameters, check every stack
   return value, keep `main.cpp` linear and well-commented.
 - **DM-OCD-B is canonical here (F-OCD)**: `g_createdAnalogValues` (declared

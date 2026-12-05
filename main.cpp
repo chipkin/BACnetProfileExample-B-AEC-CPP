@@ -453,6 +453,15 @@ static time_t g_passengerAlarmPeriodSeconds = PASSENGER_ALARM_SIMULATION_PERIOD_
 // active event (BTL 9.8.1 GetEventInformation with no active events needs that). Default: the timer runs.
 static bool g_simulatedAlarms = true;
 
+// --help lists this example's own option after the shared ones (main() registers
+// this with CASExampleHelper::SetExampleOptionsHelp).
+static void PrintExampleOptions() {
+    printf("  --no-simulated-alarms\n");
+    printf("                    Turn the simulated Passenger_Alarm timer off. The alarm\n");
+    printf("                    then stays cleared, so the device has no active event.\n");
+    printf("                    Default: the timer flips the alarm every 30 s.\n");
+}
+
 // An environment variable's value, or "" if it is not set.
 static std::string EnvironmentVariable(const char* name) {
 #if defined(_WIN32)
@@ -1460,7 +1469,7 @@ bool SetElevatorGroupLandingCallControl(const uint32_t deviceInstance, const uin
 // A management station sends DeviceCommunicationControl to tell a device to stop
 // or resume initiating messages. The stack runs the enable/disable state machine
 // (and the optional re-enable timer); this callback checks the optional password
-// and logs. PasswordAccepted (below) is shared with ReinitializeDevice (section 9).
+// and logs. ReinitializeDevice (section 9) checks the same password.
 //
 // Return true to accept. On a false return, set *errorCode to the error you
 // mean, on every path. If you leave it unset, DeviceCommunicationControl answers
@@ -1472,26 +1481,6 @@ bool SetElevatorGroupLandingCallControl(const uint32_t deviceInstance, const uin
 // the stack refuses it.
 // -----------------------------------------------------------------------------
 
-// The password check both services share. A device with no configured password
-// (g_dccPassword == "") accepts any request. Compare the length first, then the
-// bytes - never strcmp a BACnet CharacterString, which may contain a NUL. The
-// password crosses the wire in PLAINTEXT, so it is a guard against accidents, not
-// a security boundary.
-static bool PasswordAccepted(const char* password, uint32_t passwordLength) {
-    const uint32_t requiredLength = (uint32_t)strlen(g_dccPassword);
-    if (requiredLength == 0) {
-        return true; // no password required
-    }
-    if (password == NULL || passwordLength != requiredLength) {
-        return false;
-    }
-    unsigned diff = 0;
-    for (uint32_t i = 0; i < requiredLength; ++i) {
-        diff |= (unsigned)((unsigned char)password[i] ^ (unsigned char)g_dccPassword[i]);
-    }
-    return diff == 0;
-}
-
 bool DeviceCommunicationControl(const uint32_t deviceInstance, const uint8_t enableDisable,
                                 const char* password, const uint8_t passwordLength,
                                 const bool useTimeDuration, const uint16_t timeDuration,
@@ -1501,7 +1490,8 @@ bool DeviceCommunicationControl(const uint32_t deviceInstance, const uint8_t ena
         return false;
     }
 
-    if (!PasswordAccepted(password, passwordLength)) {
+    // The password crosses the wire in plaintext: a guard against accidents, not a security boundary.
+    if (!CASExampleHelper::PasswordMatches(password, passwordLength, g_dccPassword)) {
         printf("DeviceCommunicationControl: REJECTED (password failure)\n");
         *errorCode = ERROR_CODE_PASSWORD_FAILURE;
         return false;
@@ -1899,7 +1889,8 @@ bool ReinitializeDevice(const uint32_t deviceInstance, const uint32_t reinitiali
         *errorCode = ERROR_CODE_OPTIONAL_FUNCTIONALITY_NOT_SUPPORTED;
         return false;
     }
-    if (!PasswordAccepted(password, passwordLength)) {
+    // Same password as DeviceCommunicationControl; it crosses the wire in plaintext.
+    if (!CASExampleHelper::PasswordMatches(password, passwordLength, g_dccPassword)) {
         printf("ReinitializeDevice: REJECTED (password failure)\n");
         *errorCode = ERROR_CODE_PASSWORD_FAILURE;
         return false;
@@ -2351,20 +2342,12 @@ int main(int argc, char** argv) {
     // --- Command line + version --------------------------------------------
     // The help lists exactly the options this example reads: --dcc-password (a
     // B-AEC executes DeviceCommunicationControl and ReinitializeDevice, including
-    // backup and restore), --deviceName and --xml (below).
+    // backup and restore), --deviceName and --xml (below), and its own
+    // --no-simulated-alarms (PrintExampleOptions(), section 1).
+    CASExampleHelper::SetExampleOptionsHelp(PrintExampleOptions);
     if (CASExampleHelper::HandleHelpAndVersionArgs(argc, argv, APP_NAME, APP_VERSION,
                                                    true,    // --dcc-password
                                                    true)) { // --deviceName
-        // The shared help text cannot list an option only this example reads.
-        for (int i = 1; i < argc; ++i) {
-            if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "/?") == 0) {
-                printf("  --no-simulated-alarms\n");
-                printf("                    Turn the simulated Passenger_Alarm timer off. The alarm\n");
-                printf("                    then stays cleared, so the device has no active event.\n");
-                printf("                    Default: the timer flips the alarm every 30 s.\n");
-                break;
-            }
-        }
         return 0;
     }
     const uint16_t port = CASExampleHelper::ParsePortArg(argc, argv, 47808);

@@ -59,7 +59,7 @@ LIFT_SECONDS_PER_FLOOR = 2.0
 LIFT_DOOR_DWELL_SECONDS = 3.0
 MAX_CREATED_ANALOG_VALUES = 8
 
-PASSWORD = "Saffron-42"               # the --dcc-password the backup test starts the controller with
+PASSWORD = "Saffron-42"               # the --dcc-password the backup and DCC tests start the controller with
 
 # Properties.
 PROPERTY_ENABLE = 133
