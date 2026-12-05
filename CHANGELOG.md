@@ -72,6 +72,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   AtomicReadFile aborting during a backup (stack #2151, #2152) were fixed in the
   stack before 1.2.0; and since stack #963 was fixed the stack can hold a
   Calendar with a `Date_List` (moving Calendar 1 to it is still open work).
+- Each service is enabled with its own `BACnetStack_SetServiceEnabled` call and
+  error message, as in the series template (B-SS-CPP), instead of a table and a
+  loop.
+- CI: the checkout no longer leaves the access token in `.git/config`
+  (`persist-credentials: false`). The Wire Tests step is named "Wire Tests": it
+  runs every script in `tests/`, not only discovery.
 
 ### Fixed
 
@@ -94,6 +100,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for a BACnet/IP port. Comments and the TUTORIAL no longer say a forgotten
   `Object_Name` reads as "undefined"; it reads as "Object <type>,<instance>".
 - The `d` key's Who-Is now checks `BACnetStack_SendWhoIs`'s result.
+- **A time sync now moves the clock the stack reads.** `SetSystemTime` sets
+  common/'s device clock (`CASExampleHelper::SetClockOffsetSeconds`), which
+  common/ hands the stack as its system time, and Local_Date / Local_Time are
+  served from it (`GetDeviceTime()`). The example kept an offset of its own that
+  only Local_Date / Local_Time used, so after a sync the stack's own time stamps
+  and COV subscription lifetimes stayed on the host clock. (Schedules and
+  Calendars already followed the sync: they read Local_Date / Local_Time.)
 
 ## [1.4.0] - 2026-11-02
 

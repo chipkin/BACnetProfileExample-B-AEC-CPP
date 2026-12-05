@@ -94,9 +94,10 @@ over the wire (no interactive key commands either - use a BACnet client).
   read-only version ignored that parameter because it only ever answered
   `Landing_Calls`.
 - F-TIMESYNC is B-AAC-CPP's clock offset, the series' one DM-TS-B pattern -
-  the device keeps `g_clockOffsetSeconds` from the host clock; `SetSystemTime`
-  (TimeSynchronization) changes the offset; `GetPropertyDate`/`GetPropertyTime`
-  serve host clock + offset. Only
+  common/ keeps the device clock, the host clock plus an offset, and hands it
+  to the stack as `GetSystemTime`; `SetSystemTime` (TimeSynchronization) sets
+  the offset (`SetClockOffsetSeconds`); `GetPropertyDate`/`GetPropertyTime`
+  serve `GetDeviceTime()`. Only
   `SERVICE_TIME_SYNCHRONIZATION` is enabled, not the UTC variant - this
   profile allows either (DM-TS-B or DM-UTC-B); B-LD makes the same choice.
 - F-REINIT is the pattern shared by B-AAC/B-ASC/B-LSC - `CASExampleHelper::PasswordMatches`,
