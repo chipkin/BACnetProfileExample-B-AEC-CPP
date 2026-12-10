@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-06T05:56:49.004Z",
+  "capturedAt": "2026-12-10T01:30:43.677Z",
   "derivedBibbs": [
     "AE-ACK-B",
     "AE-INFO-B",
@@ -27,7 +27,7 @@
   },
   "identity": {
     "applicationSoftwareVersion": "1.4.0",
-    "firmwareRevision": "6.1.2.0",
+    "firmwareRevision": "6.3.0.0",
     "modelName": "CAS BACnet Stack Example - B-AEC",
     "objectName": "Chipkin Example B-AEC",
     "protocolRevision": 30,
@@ -691,7 +691,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "6.1.2.0"
+            "value": "6.3.0.0"
           }
         },
         "lastRestoreTime": {
@@ -725,9 +725,9 @@
           "value": {
             "tag": "date",
             "value": {
-              "day": 5,
+              "day": 9,
               "month": 12,
-              "weekday": 6,
+              "weekday": 3,
               "year": 2026
             }
           }
@@ -737,10 +737,10 @@
           "value": {
             "tag": "time",
             "value": {
-              "hour": 22,
+              "hour": 18,
               "hundredths": 0,
-              "minute": 56,
-              "second": 50
+              "minute": 30,
+              "second": 45
             }
           }
         },
@@ -1191,19 +1191,19 @@
               {
                 "tag": "date",
                 "value": {
-                  "day": 5,
+                  "day": 9,
                   "month": 12,
-                  "weekday": 6,
+                  "weekday": 3,
                   "year": 2026
                 }
               },
               {
                 "tag": "time",
                 "value": {
-                  "hour": 22,
+                  "hour": 18,
                   "hundredths": 0,
-                  "minute": 56,
-                  "second": 45
+                  "minute": 30,
+                  "second": 40
                 }
               }
             ]

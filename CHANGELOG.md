@@ -29,7 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`tests/discovery_test.py`** describes the Network Port checks instead of
   citing tracker issue numbers.
 
-- Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02). Stack 6.1.2's
+- Updated to CAS BACnet Stack 6.x `343774c8` (6.3.0, 2026-12-09). The PICS
+  Firmware Revision is now 6.3.0.0, and the VeriBACnet project (device snapshot,
+  EPICS and IUT description) is re-captured from the 6.3.0 build. Stack 6.1.2's
   fixes to the AtomicWriteFile acknowledgement (it reports the requested
   position, stack #4740) and to `Database_Revision` during a restore (stack
   #4730) touch backup and restore; `tests/backup_restore_test.py` passes at
