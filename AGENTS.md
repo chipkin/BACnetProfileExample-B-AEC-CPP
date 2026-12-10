@@ -63,8 +63,8 @@ commands above.
 ## Run
 
 ```bash
-./build/BACnetExampleBAEC [--port 47808] [--deviceID 389014] [--deviceName "Chipkin Example B-AEC"]   # Linux/macOS
-.\build\Release\BACnetExampleBAEC.exe [--port 47808] [--deviceID 389014] [--deviceName "Chipkin Example B-AEC"]   # Windows
+./build/BACnetExampleBAEC [--port 47808] [--deviceID 389014] [--deviceName "Chipkin Example B-AEC"] [--dcc-password <string>] [--no-simulated-alarms] [--xml]   # Linux/macOS
+.\build\Release\BACnetExampleBAEC.exe [--port 47808] [--deviceID 389014] [--deviceName "Chipkin Example B-AEC"] [--dcc-password <string>] [--no-simulated-alarms] [--xml]   # Windows
 ```
 
 Interactive keys while running: `h` help, `q` quit, up/down nudge Analog Input
@@ -93,12 +93,14 @@ over the wire (no interactive key commands either - use a BACnet client).
   `propertyIdentifier` (`Landing_Call_Control` vs `Landing_Calls`) - B-EM's
   read-only version ignored that parameter because it only ever answered
   `Landing_Calls`.
-- F-TIMESYNC is the canonical pattern from `BACnetProfileExample-B-LD-CPP`,
-  copied verbatim - `SyncedDateTime`, `InitSyncedDateTimeFromHost`,
-  `SetSystemTime`, `GetPropertyDate`/`GetPropertyTime`. Only
+- F-TIMESYNC is B-AAC-CPP's clock offset, the series' one DM-TS-B pattern -
+  common/ keeps the device clock, the host clock plus an offset, and hands it
+  to the stack as `GetSystemTime`; `SetSystemTime` (TimeSynchronization) sets
+  the offset (`SetClockOffsetSeconds`); `GetPropertyDate`/`GetPropertyTime`
+  serve `GetDeviceTime()`. Only
   `SERVICE_TIME_SYNCHRONIZATION` is enabled, not the UTC variant - this
   profile allows either (DM-TS-B or DM-UTC-B); B-LD makes the same choice.
-- F-REINIT is the pattern shared by B-AAC/B-ASC/B-LSC - `PasswordAccepted`,
+- F-REINIT is the pattern shared by B-AAC/B-ASC/B-LSC - `CASExampleHelper::PasswordMatches`,
   `ReinitializeDevice`, and the main-loop's deferred-restart block using
   `CASExampleHelper::RequestRestart`/`RestartDue`. **Never act on a restart
   inside the `ReinitializeDevice` callback itself** - the SimpleAck has not
@@ -126,9 +128,10 @@ over the wire (no interactive key commands either - use a BACnet client).
 - F-COVM: unchanged from B-EM - `BACnetStack_SetPropertySubscribable` on two
   properties of Analog Input 1, plus `BACnetStack_SetCOVMultipleSettings`.
 - Intrinsic alarming: unchanged from B-EM - see B-EM's AGENTS.md.
-- DeviceCommunicationControl (DM-DCC-B): unchanged from B-EM. Shares
-  `PasswordAccepted` with `ReinitializeDevice` in this repository (B-EM had
-  its own inline password check since it had no `ReinitializeDevice`).
+- DeviceCommunicationControl (DM-DCC-B): unchanged from B-EM. It and
+  `ReinitializeDevice` check the `--dcc-password` with
+  `CASExampleHelper::PasswordMatches` (common/ 3.7.0); `tests/dcc_test.py`
+  covers it end to end.
 - Match the surrounding code style: `const`-correct parameters, check every stack
   return value, keep `main.cpp` linear and well-commented.
 - **DM-OCD-B is canonical here (F-OCD)**: `g_createdAnalogValues` (declared
@@ -165,6 +168,16 @@ over the wire (no interactive key commands either - use a BACnet client).
   `CompleteRestore`. The ReinitializeDevice callback must ACCEPT the
   backup/restore states (2..6): the stack drives the session only after it
   returns true. Until 1.1.0 it refused them and no backup could start.
+  B-AEC adds a configuration image (`main.cpp` section 11) on top of B-ACC's
+  pattern. **`CompleteRestore` is the only place a restore can fail where the
+  client sees it** (false -> `System_Status` DOWNLOAD_REQUIRED, no
+  `Last_Restore_Time`): check there everything `ApplyRestoredConfiguration`
+  relies on. The apply runs in the main loop after `BACnetStack_Tick()` (a
+  callback must not add or remove objects), after the stack has already
+  finished the restore; it checks every stack call (`BACnetStack_RemoveObject`
+  also returns true when nothing was removed, so confirm with
+  `BACnetStack_ObjectExists`) and keeps `g_createdAnalogValues` equal to what the
+  device holds.
 - **Never edit `common/` in this repo alone** - it is a vendored copy shared by
   every example in the series, with its own version (`COMMON_VERSION`) and
   changelog (`common/CHANGELOG.md`). To change it: edit, bump the version, add
@@ -213,9 +226,22 @@ after any change. Beyond them, verification is behavioural:
     (`python tools/gen-objects-properties.py BACnetProfileExample-B-AEC-CPP` from
     the series root) and confirm no row comes out flagged with ⚠.
 
-Verification is manual (no in-repo test suite ships). During development
-`bacpypes3` was used against a running instance on a clear `--port` (mind the
-SO_REUSEADDR gotcha - kill stale instances first).
+A hand check with `bacpypes3` against a running instance needs a clear
+`--port` (mind the SO_REUSEADDR gotcha - kill stale instances first).
+
+## Where the code came from
+
+Copy-source bookkeeping, kept here rather than in the customer-facing files
+(`main.cpp`, README, TUTORIAL, PICS): `main.cpp` was seeded from B-EC-CPP (itself
+B-EM-CPP plus commands). The commandable outputs (the `Commandable` struct and
+the Set callbacks) are B-SA-CPP's pattern; the elevator objects and their list
+callbacks are B-EM-CPP's, with the landing-call write added; the device clock
+and TimeSynchronization are B-AAC-CPP's (as B-LD-CPP uses it); ReinitializeDevice
+with the deferred restart is the B-AAC/B-ASC/B-LSC pattern; the Event Log is
+B-ALSC-CPP's; the Schedule is B-AAC-CPP's, via B-ALSC-CPP; File 1 and the
+backup/restore callbacks are B-ACC-CPP's. DM-OCD-B (CreateObject/DeleteObject)
+started here, and later repositories that create objects copy this pattern.
+The `d` and `s` keys were first claimed by B-LS-CPP and B-AAC-CPP.
 
 ## Releasing
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: CC0-1.0
 # Public-domain example code (CC0) - see ../LICENSE.
-"""B-AEC Wire Test - the Peer backs the configuration up, changes it, and restores it (DM-BR-B).
+"""B-AEC Wire Test - the client backs the configuration up, changes it, and restores it (DM-BR-B).
 
     python3 tests/backup_restore_test.py [--exe build/BACnetExampleBAEC] [--port 47834]
 
@@ -10,11 +10,11 @@ restored". The procedure is cl. 19.1: ReinitializeDevice START_BACKUP, read the 
 Device's Configuration_Files names with AtomicReadFile, END_BACKUP; later START_RESTORE,
 AtomicWriteFile the same content back, END_RESTORE. The configuration this controller
 holds is the set of Analog Values another device created and their Present_Values
-(main.cpp, "THE CONFIGURATION IMAGE"). The controller runs with --dcc-password, which
+(`main.cpp` section 11). The controller runs with --dcc-password, which
 ReinitializeDevice must carry.
 
   1. Setup: CreateObject Analog Value 100 = 42.5 and Analog Value 101 = 1.0.
-  2. FAILURE MODE: START_BACKUP with a wrong password -> SECURITY / PASSWORD_FAILURE, and
+  2. When it fails: START_BACKUP with a wrong password -> SECURITY / PASSWORD_FAILURE, and
      System_Status stays OPERATIONAL.
   3. START_BACKUP -> SimpleACK; System_Status BACKUP_IN_PROGRESS; Configuration_Files names
      File 1; AtomicReadFile of File 1 returns the image, which names Analog Value 100 at
@@ -22,13 +22,18 @@ ReinitializeDevice must carry.
   4. The changed setting: Analog Value 100 written to 7.0, Analog Value 101 deleted,
      Analog Value 102 created.
   5. START_RESTORE -> SimpleACK; WriteProperty File 1 File_Size = 0 -> SimpleACK and it
-     reads 0 (K.5.18; FAILURE MODE: a size over 4096 -> PROPERTY / VALUE_OUT_OF_RANGE);
+     reads 0 (K.5.18; when it fails: a size over 4096 -> PROPERTY / VALUE_OUT_OF_RANGE);
      AtomicWriteFile of the backed-up image -> ACK, File_Size reads its size; control:
      before END_RESTORE nothing has changed (100 still reads 7.0); END_RESTORE -> SimpleACK.
   6. The configuration is the backed-up one again: 100 reads 42.5, 101 exists with 1.0,
      102 is gone; Last_Restore_Time is set.
-  7. FAILURE MODE: after 100 is changed to 9.0, a restore of a file that is not a
-     configuration image changes nothing (100 still 9.0), and Last_Restore_Time does not move.
+  7. When it fails: after 100 is changed to 9.0, a restore of a file that is not a
+     configuration image changes nothing (100 still 9.0), Last_Restore_Time does not move,
+     and System_Status reads DOWNLOAD_REQUIRED: that is how the client learns the restore
+     failed (the END_RESTORE request itself is acknowledged).
+  8. When it fails: an image that names the same Analog Value twice cannot be applied as
+     written, so it is refused the same way - DOWNLOAD_REQUIRED, nothing changed, and
+     Last_Restore_Time does not move - rather than half-applied and reported as a success.
 """
 import sys
 import time
@@ -45,6 +50,8 @@ PROPERTY_CONFIGURATION_FILES = 154
 PROPERTY_FILE_SIZE = 42
 FILE_MAX_SIZE = 4096                  # main.cpp: Ivory holds at most 4096 octets
 STEP_WAIT = 3.0
+DEVICE_STATUS_DOWNLOAD_REQUIRED = 2       # BACnetDeviceStatus (cl. 21)
+DEVICE_STATUS_DOWNLOAD_IN_PROGRESS = 3
 
 
 def reinitialize(workstation, args, state, password=setup.PASSWORD):
@@ -84,11 +91,32 @@ def last_restore_time(workstation, args):
 
 
 def restore(workstation, args, image):
-    """START_RESTORE, write `image`, END_RESTORE; returns the three answers."""
+    """START_RESTORE, write `image`; returns the answers. The caller sends END_RESTORE."""
     started = reinitialize(workstation, args, wiretest.REINITIALIZE_START_RESTORE)
-    wiretest.wait_until(lambda: system_status(workstation, args) != wiretest.DEVICE_STATUS_OPERATIONAL, STEP_WAIT)
+    in_progress = wiretest.wait_until(
+        lambda: system_status(workstation, args) == DEVICE_STATUS_DOWNLOAD_IN_PROGRESS, STEP_WAIT)
     written, write_answer = write_file(workstation, args, image)
-    return started, written, write_answer
+    return started, in_progress, written, write_answer
+
+
+def refused_restore(workstation, args, image, label, before, unchanged_values):
+    """A restore of `image` that the device must refuse: each step acknowledged, then
+    System_Status DOWNLOAD_REQUIRED, the configuration and Last_Restore_Time unchanged."""
+    started, in_progress, written, answer = restore(workstation, args, image)
+    ended = reinitialize(workstation, args, wiretest.REINITIALIZE_END_RESTORE)
+    record(f"When it fails: restore of {label} (each step acknowledged, DOWNLOAD_IN_PROGRESS in between)",
+           started.ok and in_progress and written == 0 and ended.ok,
+           f"{started.describe()} / in progress {in_progress} / ACK position {written} / {ended.describe()}")
+    status = wiretest.wait_until(
+        lambda: system_status(workstation, args) == DEVICE_STATUS_DOWNLOAD_REQUIRED, STEP_WAIT)
+    record("... and the client is told it failed: System_Status reads DOWNLOAD_REQUIRED", status,
+           f"read {system_status(workstation, args)}")
+    values = (present_value(workstation, args, SETTING), present_value(workstation, args, SECOND))
+    record(f"... and the configuration is unchanged: 100 reads {unchanged_values[0]}, 101 {unchanged_values[1]}",
+           values == unchanged_values, f"read {values}")
+    unchanged = last_restore_time(workstation, args)
+    record("... and Last_Restore_Time does not move", unchanged == before,
+           f"{before.hex() if before else None} -> {unchanged.hex() if unchanged else None}")
 
 
 def run(workstation, args):
@@ -98,7 +126,7 @@ def run(workstation, args):
 
     # 2. Wrong password.
     answer = reinitialize(workstation, args, wiretest.REINITIALIZE_START_BACKUP, "not-the-password")
-    record("FAILURE MODE: START_BACKUP with a wrong password -> SECURITY / PASSWORD_FAILURE",
+    record("When it fails: START_BACKUP with a wrong password -> SECURITY / PASSWORD_FAILURE",
            answer.error == (wiretest.ERROR_CLASS_SECURITY, wiretest.ERROR_CODE_PASSWORD_FAILURE), answer.describe())
     time.sleep(0.5)
     status = system_status(workstation, args)
@@ -144,7 +172,7 @@ def run(workstation, args):
     record("... and File_Size reads 0", size == 0, f"read {size}")
     answer = workstation.write_property(args.port, *setup.IVORY, PROPERTY_FILE_SIZE,
                                         wiretest.application_unsigned(FILE_MAX_SIZE + 1))
-    record("FAILURE MODE: File_Size larger than the file can hold -> PROPERTY / VALUE_OUT_OF_RANGE",
+    record("When it fails: File_Size larger than the file can hold -> PROPERTY / VALUE_OUT_OF_RANGE",
            answer.error == (wiretest.ERROR_CLASS_PROPERTY, wiretest.ERROR_CODE_VALUE_OUT_OF_RANGE), answer.describe())
     written, answer = write_file(workstation, args, image)
     size = setup.read(workstation, args, setup.IVORY, PROPERTY_FILE_SIZE)
@@ -178,19 +206,14 @@ def run(workstation, args):
     time.sleep(1.1)
     # A change made since the restore, which a bad image must not undo.
     workstation.write_property(args.port, *SETTING, PROPERTY_PRESENT_VALUE, wiretest.application_real(9.0))
-    started, written, answer = restore(workstation, args, b"not a configuration image\n")
-    ended = reinitialize(workstation, args, wiretest.REINITIALIZE_END_RESTORE)
-    record("FAILURE MODE: restore of a file that is not a configuration image (each step acknowledged)",
-           started.ok and written == 0 and ended.ok,
-           f"{started.describe()} / ACK position {written} / {ended.describe()}")
-    wiretest.wait_until(lambda: system_status(workstation, args) == wiretest.DEVICE_STATUS_OPERATIONAL, STEP_WAIT)
-    time.sleep(0.5)
-    values = (present_value(workstation, args, SETTING), present_value(workstation, args, SECOND))
-    record("... and the configuration is unchanged: 100 still reads 9.0 (written after the last restore), 101 1.0",
-           values == (9.0, 1.0), f"read {values}")
-    unchanged = last_restore_time(workstation, args)
-    record("... and Last_Restore_Time does not move", unchanged == restored_after,
-           f"{restored_after.hex() if restored_after else None} -> {unchanged.hex() if unchanged else None}")
+    refused_restore(workstation, args, b"not a configuration image\n", "a file that is not a configuration image",
+                    restored_after, (9.0, 1.0))
+
+    # 8. An image that names one object twice: it parses line by line, but it cannot be
+    # applied as written. It must be refused whole, not half-applied and reported as done.
+    refused_restore(workstation, args,
+                    b"B-AEC configuration 1\nanalog-value 100 5\nanalog-value 100 6\n",
+                    "an image that names Analog Value 100 twice", restored_after, (9.0, 1.0))
 
 
 def main():

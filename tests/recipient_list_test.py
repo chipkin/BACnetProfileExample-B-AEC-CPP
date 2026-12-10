@@ -10,7 +10,7 @@ entry: the local subnet's broadcast address (network 0), all days, 00:00:00.00-2
 Process Identifier 1, unconfirmed, every transition. A read-only list would have to be the
 single entry cl. 12.21 defines (local broadcast with no MAC address, Process Identifier 0),
 so the list is writable: a management station can add itself, or replace the default. The
-Passenger_Alarm Simulation flips on a timer that the test-only
+Passenger_Alarm simulation flips on a timer that the test-only
 BAEC_TEST_PASSENGER_ALARM_SECONDS=2 shortens to 2 s.
 
   1. Control: Recipient_List reads the seeded default entry, and nothing else.
@@ -19,7 +19,7 @@ BAEC_TEST_PASSENGER_ALARM_SECONDS=2 shortens to 2 s.
   3. The passenger alarm: a ConfirmedEventNotification NORMAL -> OFFNORMAL for Lift 1 reaches
      the workstation with Process Identifier 2, and the to-normal one follows; the example
      also still sends the default entry's broadcast (its own TX log line).
-  4. Failure Mode: a Recipient_List write that is not a list of BACnetDestination is refused,
+  4. When it fails: a Recipient_List write that is not a list of BACnetDestination is refused,
      and the list is unchanged.
   5. Writing the default back is accepted and reads back unchanged.
 """
@@ -97,10 +97,10 @@ def run(controller, workstation, args):
     record("The default entry still gets its UnconfirmedEventNotification broadcast (example TX log)",
            broadcasts > 0, f"{broadcasts} UnconfirmedEventNotification TX line(s)")
 
-    # --- 4. Failure Mode ----------------------------------------------------------------------
+    # --- 4. When it fails ----------------------------------------------------------------------
     answer = workstation.write_property(args.port, *CRIMSON, PROPERTY_RECIPIENT_LIST,
                                         wiretest.application_unsigned(5))
-    record("FAILURE MODE: a Recipient_List write that is not a list of BACnetDestination is refused",
+    record("When it fails: a Recipient_List write that is not a list of BACnetDestination is refused",
            answer.answered and answer.frame.pdu_type in (wiretest.PDU_ERROR, wiretest.PDU_REJECT),
            answer.describe())
     octets, answer = recipient_list(workstation, args.port)
