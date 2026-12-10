@@ -26,7 +26,7 @@
     "vendorId": 389
   },
   "identity": {
-    "applicationSoftwareVersion": "1.4.0",
+    "applicationSoftwareVersion": "1.5.0",
     "firmwareRevision": "6.3.0.0",
     "modelName": "CAS BACnet Stack Example - B-AEC",
     "objectName": "Chipkin Example B-AEC",
@@ -631,7 +631,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "1.4.0"
+            "value": "1.5.0"
           }
         },
         "backupAndRestoreState": {
