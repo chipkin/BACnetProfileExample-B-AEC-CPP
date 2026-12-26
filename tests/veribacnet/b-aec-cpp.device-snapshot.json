@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-10T01:30:43.677Z",
+  "capturedAt": "2026-12-25T21:51:16.396Z",
   "derivedBibbs": [
     "AE-ACK-B",
     "AE-INFO-B",
@@ -27,7 +27,7 @@
   },
   "identity": {
     "applicationSoftwareVersion": "1.5.0",
-    "firmwareRevision": "6.3.0.0",
+    "firmwareRevision": "6.4.0.0",
     "modelName": "CAS BACnet Stack Example - B-AEC",
     "objectName": "Chipkin Example B-AEC",
     "protocolRevision": 30,
@@ -204,7 +204,7 @@
           "status": "ok",
           "value": {
             "tag": "real",
-            "value": 20
+            "value": 5
           }
         },
         "priorityArray": {
@@ -235,7 +235,7 @@
               },
               {
                 "tag": "real",
-                "value": 20
+                "value": 5
               },
               {
                 "tag": "null"
@@ -691,7 +691,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "6.3.0.0"
+            "value": "6.4.0.0"
           }
         },
         "lastRestoreTime": {
@@ -725,9 +725,9 @@
           "value": {
             "tag": "date",
             "value": {
-              "day": 9,
+              "day": 25,
               "month": 12,
-              "weekday": 3,
+              "weekday": 5,
               "year": 2026
             }
           }
@@ -737,10 +737,10 @@
           "value": {
             "tag": "time",
             "value": {
-              "hour": 18,
+              "hour": 14,
               "hundredths": 0,
-              "minute": 30,
-              "second": 45
+              "minute": 51,
+              "second": 17
             }
           }
         },
@@ -1191,19 +1191,19 @@
               {
                 "tag": "date",
                 "value": {
-                  "day": 9,
+                  "day": 25,
                   "month": 12,
-                  "weekday": 3,
+                  "weekday": 5,
                   "year": 2026
                 }
               },
               {
                 "tag": "time",
                 "value": {
-                  "hour": 18,
+                  "hour": 14,
                   "hundredths": 0,
-                  "minute": 30,
-                  "second": 40
+                  "minute": 51,
+                  "second": 13
                 }
               }
             ]
@@ -1721,22 +1721,27 @@
             "tag": "constructed",
             "value": [
               {
-                "tag": "objectIdentifier",
-                "value": {
-                  "instance": 1,
-                  "type": "analogOutput"
-                }
-              },
-              {
-                "tag": "unsignedInt",
-                "value": 85
-              },
-              {
-                "tag": "objectIdentifier",
-                "value": {
-                  "instance": 389014,
-                  "type": "device"
-                }
+                "tag": "constructed",
+                "value": [
+                  {
+                    "tag": "objectIdentifier",
+                    "value": {
+                      "instance": 1,
+                      "type": "analogOutput"
+                    }
+                  },
+                  {
+                    "tag": "unsignedInt",
+                    "value": 85
+                  },
+                  {
+                    "tag": "objectIdentifier",
+                    "value": {
+                      "instance": 389014,
+                      "type": "device"
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -1777,7 +1782,7 @@
           "status": "ok",
           "value": {
             "tag": "real",
-            "value": 20
+            "value": 5
           }
         },
         "priorityForWriting": {
